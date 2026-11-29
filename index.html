@@ -297,8 +297,12 @@ async function makePdf(){if(!window.html2canvas||!window.jspdf)throw 0;
   pdf.addImage(footImg,"JPEG",m,297-m-FH*k,w,FH*k)});
  return pdf.output("blob")}
 const pdfName=()=>(cur.num+"-"+(cur.client.nom||"client")).replace(/[^\w\-À-ÿ]+/g,"_")+".pdf";
+function dlLink(blob,name){const u=URL.createObjectURL(blob),a=document.createElement("a");a.href=u;a.download=name;document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(u),4000)}
+function saveBlob(blob,name){const mob=/iPhone|iPad|iPod|Android/i.test(navigator.userAgent)||(navigator.platform==="MacIntel"&&navigator.maxTouchPoints>1),f=typeof File==="function"?new File([blob],name,{type:"application/pdf"}):null;
+ if(mob&&f&&navigator.canShare&&navigator.canShare({files:[f]})){$("#shb")?.remove();const b=document.createElement("button");b.id="shb";b.className="btn pri";b.textContent="📥 Enregistrer / partager le PDF";b.style.cssText="position:fixed;left:50%;bottom:24px;transform:translateX(-50%);z-index:50;padding:14px 20px;box-shadow:0 6px 24px rgba(0,0,0,.3)";b.onclick=async()=>{try{await navigator.share({files:[f],title:name})}catch(e){if(e&&e.name==="AbortError"){return}dlLink(blob,name)}b.remove()};document.body.appendChild(b);setTimeout(()=>b.remove(),90000);toast("PDF prêt : appuyez sur le bouton en bas");return}
+ dlLink(blob,name)}
 async function pdfAct(dl){try{toast("Création du PDF…");const blob=await makePdf(),name=pdfName();
- if(dl){const u=URL.createObjectURL(blob),a=document.createElement("a");a.href=u;a.download=name;document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(u),4000);return}
+ if(dl){saveBlob(blob,name);return}
  if(mode!=="cloud"){toast("Archivage en ligne indisponible : utilisez Télécharger");return}
  const path=uid+"/"+cur.id+".pdf",{error}=await sb.storage.from("pdfs").upload(path,blob,{upsert:true,contentType:"application/pdf"});if(error)throw error;
  cur.pdf={path,name,at:today()};const cp=JSON.parse(JSON.stringify(cur)),i=S.docs.findIndex(d=>d.id===cur.id);if(i<0)S.docs.push(cp);else S.docs[i]=cp;await persist(cur.id,cur);toast("PDF enregistré dans le dossier");render()}catch(e){toast("Échec de la création du PDF")}}
