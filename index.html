@@ -286,14 +286,19 @@ async function makePdf(){if(!window.html2canvas||!window.jspdf)throw 0;
  const box=document.createElement("div");box.className="pdfbox";box.style.cssText="position:absolute;left:-10000px;top:0;width:794px";box.innerHTML=paper(cur);document.body.appendChild(box);const sy=window.scrollY||0;window.scrollTo(0,0);
  const P=box.firstElementChild;P.style.border="0";let cv,G;
  try{const t0=P.getBoundingClientRect().top,rel=e=>{const r=e.getBoundingClientRect();return[r.top-t0,r.bottom-t0]},ft=rel(P.querySelector("[data-pg=foot]")),HT=P.getBoundingClientRect().height;
-  G={H:ft[0],HT,foot:[ft[0],HT],tot:rel(P.querySelector("[data-pg=tot]")),th:rel(P.querySelector("thead")),rows:[...P.querySelectorAll("tbody tr")].map(rel)};
+  G={H:ft[0],HT,foot:[ft[0],HT],tb:rel(P.querySelector("table"))[1],tx:(()=>{const a=P.querySelector("table").getBoundingClientRect(),b=P.getBoundingClientRect();return[a.left-b.left,a.right-b.left]})(),tot:rel(P.querySelector("[data-pg=tot]")),th:rel(P.querySelector("thead")),rows:[...P.querySelectorAll("tbody tr")].map(rel)};
   cv=await html2canvas(P,{scale:Math.max(1.2,Math.min(3,Math.sqrt(15e6/(794*HT)))),backgroundColor:"#fff",windowWidth:1100,scrollX:0,scrollY:0})}finally{box.remove();window.scrollTo(0,sy)}
  const m=8,w=210-2*m,k=w/794,f=cv.width/794,FH=G.HT-G.foot[0],HPc=(297-2*m)/k-FH,pages=paginate(G,HPc),pdf=new window.jspdf.jsPDF({unit:"mm",format:"a4"});
  const fc=document.createElement("canvas");fc.width=cv.width;fc.height=Math.ceil(FH*f);const fx=fc.getContext("2d");fx.fillStyle="#fff";fx.fillRect(0,0,fc.width,fc.height);fx.drawImage(cv,0,G.foot[0]*f,cv.width,FH*f,0,0,cv.width,FH*f);
  const footImg=fc.toDataURL("image/jpeg",.95);
- pages.forEach((segs,i)=>{const Hs=segs.reduce((a,s)=>a+s[1]-s[0],0),c=document.createElement("canvas");c.width=cv.width;c.height=Math.ceil(Hs*f);const x=c.getContext("2d");x.fillStyle="#fff";x.fillRect(0,0,c.width,c.height);let y=0;
-  segs.forEach(([a,b])=>{const hh=(b-a)*f;x.drawImage(cv,0,a*f,cv.width,hh,0,y,cv.width,hh);y+=hh});
-  const sc=Math.min(1,HPc/Hs),wd=w*sc,ht=Hs*k*sc;if(i)pdf.addPage();pdf.addImage(c.toDataURL("image/jpeg",.95),"JPEG",m+(w-wd)/2,m,wd,ht);
+ pages.forEach((segs,i)=>{const lastP=i===pages.length-1,Hs=segs.reduce((a,s)=>a+s[1]-s[0],0);let pre=segs,post=[],fill=0;
+  if(lastP){pre=[];segs.forEach(([a,b])=>{if(b<=G.tb)pre.push([a,b]);else if(a>=G.tb)post.push([a,b]);else{pre.push([a,G.tb]);post.push([G.tb,b])}});if(pre.reduce((s,q)=>s+q[1]-q[0],0)>0&&Hs<HPc)fill=HPc-Hs}
+  const H2=Hs+fill,c=document.createElement("canvas");c.width=cv.width;c.height=Math.ceil(H2*f);const x=c.getContext("2d");x.fillStyle="#fff";x.fillRect(0,0,c.width,c.height);let y=0;
+  const dr=([a,b])=>{const hh=(b-a)*f;x.drawImage(cv,0,a*f,cv.width,hh,0,y,cv.width,hh);y+=hh};
+  pre.forEach(dr);
+  if(fill>0){const rh=14*f,tf=fill*f,ln=Math.max(1,Math.round(f));for(let t=0;t<tf;t+=rh){const h2=Math.min(rh,tf-t);x.fillStyle="#f3f3f3";x.fillRect(G.tx[0]*f,y+t,(G.tx[1]-G.tx[0])*f,h2);x.fillStyle="#fff";x.fillRect(G.tx[0]*f,y+t+h2-ln,(G.tx[1]-G.tx[0])*f,ln)}y+=tf}
+  post.forEach(dr);
+  const sc=Math.min(1,HPc/H2),wd=w*sc,ht=H2*k*sc;if(i)pdf.addPage();pdf.addImage(c.toDataURL("image/jpeg",.95),"JPEG",m+(w-wd)/2,m,wd,ht);
   pdf.addImage(footImg,"JPEG",m,297-m-FH*k,w,FH*k)});
  return pdf.output("blob")}
 const pdfName=()=>(cur.num+"-"+(cur.client.nom||"client")).replace(/[^\w\-À-ÿ]+/g,"_")+".pdf";
