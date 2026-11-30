@@ -133,14 +133,14 @@ function calc(d){const sg=d.type==="avoir"?-1:1;
 function totRows(d,t){const r=[],a=d.regime==="auto",x=d.type;
  r.push([t.opt?"TOTAL HT SOLUTION DE BASE":"TOTAL HT",t.sum]);if(t.opt)r.push(["TOTAL HT D’OPTION",t.opt]);
  if(t.rem)r.push(["Remise commerciale",-t.rem]);
- if(a)r.push(["Auto-liquidation de la TVA, article 283-2 nonies du CGI – TOTAL HT",t.base]);else if(t.rem)r.push(["TOTAL HT après remise",t.base]);
+ if(a)r.push(["Auto-liquidation de la TVA, article 283-2 nonies du CGI – TOTAL HT",null]);else if(t.rem)r.push(["TOTAL HT après remise",t.base]);
  if(x==="situation"){r.push([num(d.pct)+" % des travaux réalisés",t.cum]);r.push(["Moins les situations précédentes",-t.prev])}
  if(x==="finale"){r.push(["Moins l’acompte",-t.ac]);r.push(["Moins les situations précédentes",-t.prev])}
  if(x==="situation"||x==="finale")r.push(["TOTAL HT"+(x==="finale"?" du solde":""),t.ht]);
  if(!a){r.push(["TVA "+num(d.taux)+" %",t.tva]);r.push(["TOTAL TTC",t.ttc])}
  if(t.ret)r.push([num(d.retPct)+" % de retenue de garantie (sur le HT)",-t.ret]);
  r.push([x==="devis"?(a?"TOTAL HT À PAYER":"TOTAL TTC À PAYER"):"TOTAL "+(a?"HT ":"TTC ")+"À PAYER",x==="devis"?t.ttc:t.pay,1]);return r}
-const totHTML=(d,t)=>totRows(d,t).map(([l,v,b])=>`<div class="tot${b?" b":""}"><span>${esc(l)}</span><span>${eur(v)}</span></div>`).join("");
+const totHTML=(d,t)=>totRows(d,t).map(([l,v,b])=>`<div class="tot${b?" b":""}"><span>${esc(l)}</span><span>${v==null?"":eur(v)}</span></div>`).join("");
 function checks(d){const s=S.settings,c=d.client,r=[],f=d.type!=="devis",ok=(v,t,l="er")=>{if(!v)r.push([l,t])};
  ok(s.nom&&s.forme&&s.capital&&s.siret&&s.tva,"Fiche entreprise incomplète : nom, forme juridique, capital, SIRET, TVA intracommunautaire.");
  ok(c.nom&&c.adresse,"Nom et adresse du client à renseigner.");
@@ -194,7 +194,7 @@ function paper(d){const s=S.settings,c=d.client,t=calc(d),k=s.color,sg=d.type===
  return`<div class="paper" style="font-family:${fontCss(s.font)}"><div data-pg="head"><div class="hd2"><div>${s.logo?`<img src="${s.logo}" alt="Logo" style="width:277px;height:137px;object-fit:contain;object-position:left top;display:block;margin-bottom:8px">`:""}</div><div style="text-align:right"><div style="font-size:20px;font-weight:700;color:${esc(k)}">${esc(TYPES[d.type].toUpperCase())}</div>n° ${esc(d.num)}<br>Date : ${fdate(d.date)}${d.type==="situation"?`<br>Situation n° ${esc(d.sit)}`:""}</div><div><b style="font-size:15px">${esc(s.nom)}</b><br>${addr2(s.adresse)}<br>${esc(s.tel)}${s.mail?`<br>${esc(s.mail)}`:""}</div><div style="border:1px solid #ddd;padding:8px;border-radius:6px;text-align:left"><b>Client :</b> ${esc(c.nom)}<br>${esc(c.adresse)}${c.pro&&c.siren?`<br>SIREN : ${esc(c.siren)}`:""}${c.pro&&c.tva?` · TVA : ${esc(c.tva)}`:""}</div></div>
  <div style="margin-top:8px"><b>CHANTIER :</b> ${esc(d.chantier)}${d.ref&&d.type!=="avoir"?` · Réf. : ${esc(d.ref)}`:""}</div></div>
  <table style="table-layout:fixed"><thead><tr style="background:${esc(k)}"><th>DESCRIPTION DES TRAVAUX</th><th style="width:36px">U</th><th class="r" style="width:64px">QTE</th><th class="r" style="width:78px">PU</th><th class="r" style="width:100px">TOTAL HT</th></tr></thead><tbody>${rows}</tbody></table><div class="fill"></div>
- <div data-pg="tot"><div class="pt">${totRows(d,t).map(([l,v,b])=>`<div style="${b?"font-weight:700;border-top:2px solid "+esc(k)+";margin-top:4px;padding-top:4px":""}"><span>${esc(l)}</span><span>${eur(v)}</span></div>`).join("")}</div>
+ <div data-pg="tot"><div class="pt">${totRows(d,t).map(([l,v,b])=>`<div style="${b?"font-weight:700;border-top:2px solid "+esc(k)+";margin-top:4px;padding-top:4px":""}"><span>${esc(l)}</span><span>${v==null?"":eur(v)}</span></div>`).join("")}</div>
  <div style="margin-top:14px"><small style="font-size:10px">${m.join("<br>")}</small></div>
  ${d.notes?`<div style="margin-top:10px"><b>Observations :</b><br>${esc(d.notes).replace(/\n/g,"<br>")}</div>`:""}
  ${d.type==="devis"?`<div style="margin-top:18px;border:1px dashed #999;padding:10px;min-height:70px"><b>Bon pour accord, date et signature du client</b></div>`:""}
